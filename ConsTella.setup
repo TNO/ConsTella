@@ -405,7 +405,7 @@
   </setupTask>
   <setupTask
       xsi:type="setup.workingsets:WorkingSetTask"
-      prefix="com.github.OfflineMBT-">
+      prefix="com.github.ConsTella-">
     <workingSet
         name="${scope.project.label} - Bundles">
       <predicate

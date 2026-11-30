@@ -15,12 +15,12 @@
 -->
 <feature
       id="nl.esi.comma.standard.feature"
-      label="OfflineMBT Eclipse Feature"
+      label="ConsTella Eclipse Feature"
       version="4.2.0.qualifier"
       provider-name="TNO-ESI">
 
    <description>
-      Contains Eclipse UI bundles for OfflineMBT
+      Contains Eclipse UI bundles for ConsTella
    </description>
 
    <copyright>

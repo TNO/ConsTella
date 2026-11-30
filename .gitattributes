@@ -40,7 +40,7 @@
 *.pptx binary
 *.xls  binary
 *.xlsx binary
-# OfflineMBT
+# ConsTella
 *.base_lang text eol=lf
 *.types text eol=lf
 *.expr text eol=lf
