@@ -15,12 +15,12 @@
 -->
 <feature
       id="nl.esi.comma.core.feature"
-      label="OfflineMBT Core"
+      label="ConsTella Core"
       version="4.2.0.qualifier"
       provider-name="TNO-ESI">
 
    <description>
-      Contains all OfflineMBT languages and transformations.
+      Contains all ConsTella languages and transformations.
    </description>
 
    <copyright>

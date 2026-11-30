@@ -83,7 +83,7 @@ class FlaskSimulationGenerator
 	            name, filename, fileobj = _file, _files[_file].filename, _files[_file]
 	            fileobj.save(filename)
 	            # TODO run transformation lib (BPMN -> P-spec)
-	            # TODO run OfflineMBT (P-spec -> Python package/Snakes code)
+	            # TODO run ConsTella (P-spec -> Python package/Snakes code)
 	            try:
 	                module = load_module(filename)
 	                load_okay.append(name)

@@ -65,9 +65,9 @@
     </properties>
 
     <scm>
-        <connection>scm:git:git@github.com:dbera/OfflineMBT.git</connection>
-        <developerConnection>scm:git:git@github.com:dbera/OfflineMBT.git</developerConnection>
-        <url>https://github.com/dbera/OfflineMBT</url>
+        <connection>scm:git:git@github.com:TNO/ConsTella.git</connection>
+        <developerConnection>scm:git:git@github.com:TNO/ConsTella.git</developerConnection>
+        <url>https://github.com/TNO/ConsTella</url>
         <tag>HEAD</tag>
     </scm>
 

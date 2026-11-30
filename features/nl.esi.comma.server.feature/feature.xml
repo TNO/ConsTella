@@ -15,12 +15,12 @@
 -->
 <feature
       id="nl.esi.comma.server.feature"
-      label="OfflineMBT Server Feature"
+      label="ConsTella Server Feature"
       version="4.2.0.qualifier"
       provider-name="TNO-ESI">
 
    <description>
-      Contains all bundles that are required to run OfflineMBT as a server.
+      Contains all bundles that are required to run ConsTella as a server.
    </description>
 
    <copyright url="http://www.example.com/copyright">

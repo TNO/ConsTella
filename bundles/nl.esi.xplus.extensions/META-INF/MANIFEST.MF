@@ -1,6 +1,6 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
-Bundle-Name: XPlus Extension for OfflineMBT
+Bundle-Name: XPlus Extension for ConsTella
 Bundle-SymbolicName: nl.esi.xplus.extensions;singleton:=true
 Bundle-Vendor: TNO_ESI
 Bundle-Version: 4.2.0.qualifier

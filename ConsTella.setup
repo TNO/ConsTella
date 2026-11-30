@@ -14,8 +14,8 @@
     xmlns:setup.workingsets="http://www.eclipse.org/oomph/setup/workingsets/1.0"
     xmlns:workingsets="http://www.eclipse.org/oomph/workingsets/1.0"
     xsi:schemaLocation="http://www.eclipse.org/oomph/setup/git/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/Git.ecore http://www.eclipse.org/oomph/setup/launching/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/Launching.ecore http://www.eclipse.org/oomph/setup/maven/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/Maven.ecore http://www.eclipse.org/oomph/predicates/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/Predicates.ecore http://www.eclipse.org/oomph/setup/projects/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/Projects.ecore http://www.eclipse.org/oomph/setup/targlets/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/SetupTarglets.ecore http://www.eclipse.org/oomph/setup/workingsets/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/SetupWorkingSets.ecore http://www.eclipse.org/oomph/workingsets/1.0 https://raw.githubusercontent.com/eclipse-oomph/oomph/master/setups/models/WorkingSets.ecore"
-    name="OfflineMBT"
-    label="OfflineMBT">
+    name="tno.constella"
+    label="ConsTella">
   <setupTask
       xsi:type="setup:EclipseIniTask"
       option="-Xmx"
@@ -56,8 +56,8 @@
   </setupTask>
   <setupTask
       xsi:type="setup:EclipseIniTask"
-      option="-Doomph.redirection.OfflineMBT"
-      value="=https://raw.githubusercontent.com/dbera/OfflineMBT/main/OfflineMBT.setup->${git.clone.OfflineMBT.location|uri}/OfflineMBT.setup"
+      option="-Doomph.redirection.ConsTella"
+      value="=https://raw.githubusercontent.com/TNO/ConsTella/refs/heads/oomph-setup/ConsTella.setup->${git.clone.ConsTella.location|uri}/ConsTella.setup"
       vm="true">
     <description>Set an Oomph redirection system property to redirect the logical location of this setup to its physical location in the Git clone.</description>
   </setupTask>
@@ -282,8 +282,8 @@
   </setupTask>
   <setupTask
       xsi:type="git:GitCloneTask"
-      id="git.clone.OfflineMBT"
-      remoteURI="dbera/OfflineMBT">
+      id="git.clone.ConsTella"
+      remoteURI="TNO/ConsTella">
     <annotation
         source="http://www.eclipse.org/oomph/setup/InducedChoices">
       <detail
@@ -313,13 +313,13 @@
   <setupTask
       xsi:type="projects:ProjectsImportTask">
     <sourceLocator
-        rootFolder="${git.clone.OfflineMBT.location}"
+        rootFolder="${git.clone.ConsTella.location}"
         locateNestedProjects="true"/>
   </setupTask>
   <setupTask
       xsi:type="maven:MavenImportTask">
     <sourceLocator
-        rootFolder="${git.clone.OfflineMBT.location}"
+        rootFolder="${git.clone.ConsTella.location}"
         locateNestedProjects="true"/>
   </setupTask>
   <setupTask
@@ -331,7 +331,7 @@
           source="http:/www.eclipse.org/oomph/targlets/TargetDefinitionGenerator">
         <detail
             key="location">
-          <value>${git.clone.OfflineMBT.location}/releng/nl.esi.comma.target/nl.esi.comma.target.target</value>
+          <value>${git.clone.ConsTella.location}/releng/nl.esi.comma.target/nl.esi.comma.target.target</value>
         </detail>
         <detail
             key="extraUnits">
@@ -379,7 +379,7 @@
       <requirement
           name="*"/>
       <sourceLocator
-          rootFolder="${git.clone.OfflineMBT.location}"
+          rootFolder="${git.clone.ConsTella.location}"
           locateNestedProjects="true"/>
       <repositoryList
           name="2024-09">
@@ -401,13 +401,13 @@
             url="https://tno.github.io/XPlus/releases/v0.5.0-M6"/>
       </repositoryList>
     </targlet>
-    <composedTarget>OfflineMBT - Maven Dependencies</composedTarget>
+    <composedTarget>ConsTella - Maven Dependencies</composedTarget>
   </setupTask>
   <setupTask
       xsi:type="setup.workingsets:WorkingSetTask"
-      prefix="com.github.OfflineMBT-">
+      prefix="com.github.ConsTella-">
     <workingSet
-        name="${scope.project.name} - Bundles">
+        name="${scope.project.label} - Bundles">
       <predicate
           xsi:type="predicates:AndPredicate">
         <operand
@@ -419,7 +419,7 @@
       </predicate>
     </workingSet>
     <workingSet
-        name="${scope.project.name} - Features">
+        name="${scope.project.label} - Features">
       <predicate
           xsi:type="predicates:AndPredicate">
         <operand
@@ -431,7 +431,7 @@
       </predicate>
     </workingSet>
     <workingSet
-        name="${scope.project.name} - Releng">
+        name="${scope.project.label} - Releng">
       <predicate
           xsi:type="predicates:AndPredicate">
         <operand
@@ -439,7 +439,7 @@
             project="nl.esi.comma.root"/>
         <operand
             xsi:type="workingsets:ExclusionPredicate"
-            excludedWorkingSet="//@setupTasks.11/@workingSets[name='${scope.project.name}%20-%20Bundles'] //@setupTasks.11/@workingSets[name='${scope.project.name}%20-%20Features']"/>
+            excludedWorkingSet="//@setupTasks.11/@workingSets[name='${scope.project.label}%20-%20Bundles'] //@setupTasks.11/@workingSets[name='${scope.project.label}%20-%20Features']"/>
       </predicate>
     </workingSet>
     <description>The dynamic working sets for ${scope.project.label}</description>
@@ -452,5 +452,5 @@
   <logicalProjectContainer
       xsi:type="setup:ProjectCatalog"
       href="index:/org.eclipse.setup#//@projectCatalogs[name='com.github']"/>
-  <description>OfflineMBT provides cool stuff.</description>
+  <description>ConsTella is TNO’s model-based testing solution for complex Systems of Systems.</description>
 </setup:Project>

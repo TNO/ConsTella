@@ -18,17 +18,17 @@
       ComMA DSLs and analysis tools.
    </description>
    <feature id="nl.esi.comma.standard.feature">
-      <category name="OfflineMBT"/>
+      <category name="ConsTella"/>
    </feature>
    <feature id="nl.esi.comma.core.feature">
-      <category name="OfflineMBT"/>
+      <category name="ConsTella"/>
    </feature>
    <feature id="nl.esi.comma.server.feature">
-      <category name="OfflineMBT"/>
+      <category name="ConsTella"/>
    </feature>
-   <category-def name="OfflineMBT" label="OfflineMBT">
+   <category-def name="ConsTella" label="ConsTella">
       <description>
-         OfflineMBT framework.
+         ConsTella framework.
       </description>
    </category-def>
 </site>
