@@ -65,9 +65,9 @@ To create a development environment:
 - In the second wizard window:
     - Use the green '+' icon at the top right to add the Oomph setup.
         - For **Catalog**, choose **Github Projects**.
-        - For **Resource URIs**, enter `https://raw.githubusercontent.com/dbera/OfflineMBT/main/OfflineMBT.setup` and make sure there are no spaces before or after the URL.
+        - For **Resource URIs**, enter `https://raw.githubusercontent.com/tno/ConsTella/main/ConsTella.setup` and make sure there are no spaces before or after the URL.
         - Click the **OK** button.
-    - Check the checkbox for **OfflineMBT**, from the big list.
+    - Check the checkbox for **ConsTella**, from the big list.
       It is under **Github Projects** / **<User>**.
     - At the bottom right, select the **Main** stream.
     - Click the **Next** button.
@@ -75,11 +75,11 @@ To create a development environment:
     - Enable the **Show all variables** option to show all options.
     - Choose a **Root install folder** and _Installation folder name_.
       The new development environment will be put at `<root_installation_folder>/<installation_folder_name>`.
-    - Fill in the **OfflineMBT Github repository**:
+    - Fill in the **ConsTella Github repository**:
         - Committers with write access to the official Github repository can use one of the default URLs `Git (read-write)` or `HTTPS (read-write)`.
         - Contributors can use the `HTTPS (read-only, anonymous)` URL, as they don't have write access.
           They will not be able to push to the remote repository, they can instead make a fork of the official Git repository.
-          Then they can fill in the URL of their clone instead, i.e. `https://${github.user.id|username}@github.com/<username>/<cloned_repo_name>.git`, with `<username>` replaced by their Github account username, and `<cloned_repo_name>` replaced by the name of the cloned repistory, which defaults to `OfflineMBT`.
+          Then they can fill in the URL of their clone instead, i.e. `https://${github.user.id|username}@github.com/<username>/<cloned_repo_name>.git`, with `<username>` replaced by their Github account username, and `<cloned_repo_name>` replaced by the name of the cloned repistory, which defaults to `ConsTella`.
     - Fill in your **Github author name** and **Github author email**.
       These will be used for Git commits.
     - Check that the **Target platform** is set to **2024-09**.

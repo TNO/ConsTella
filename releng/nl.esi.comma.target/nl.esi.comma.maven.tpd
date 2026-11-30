@@ -10,7 +10,7 @@
  *
  * SPDX-License-Identifier: MIT
  */
-target "OfflineMBT - Maven Dependencies"
+target "ConsTella - Maven Dependencies"
 
 with configurePhase requirements source
 
