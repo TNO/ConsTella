@@ -135,6 +135,7 @@
                         <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                             <manifestEntries>
                                 <Main-Class>${project.artifactId}.Main</Main-Class>
+                                <Class-Path>bpmn4s-extensions.jar</Class-Path>
                             </manifestEntries>
                         </transformer>
                         <transformer implementation="org.apache.maven.plugins.shade.resource.AppendingTransformer">
