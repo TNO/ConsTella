@@ -440,7 +440,7 @@ class PetriNet {
                         mode_key = k + "_" + elm_repr
                         if mode_key in self.map_transition_modes_to_name:
                             log('WARN', 'Duplicate modes detected for same transition.')
-                            log('WARN', mode_key)
+                            log('', mode_key)
                             log('WARN', 'References to the above transitions are ambiguous!')
                             get_reporting().warning("Duplicate modes detected for same transition, Check References in Details", details=f"{k}_{str.join(LINE_FEED,[str(s) for s in elm.items()])}")
                         self.map_transition_modes_to_name[mode_key] = k + "_" + str(cnt)
@@ -905,14 +905,13 @@ class PetriNet {
             }
         # End of Helpers to support JSON Reachability Graph #
 
-        def generateReachabilityGraph(self, writer, state_space = None, state_space_dict = None, currIndex = 0, level = 0, json_graph=None):
+        def generateReachabilityGraph(self, writer, state_space = None, currIndex = 0, level = 0, json_graph=None):
             nrOfDependencies = 0
             initial = not state_space
             if initial:
                 writer.write('@startuml\n')
                 initial_marking = self.n.get_marking()
                 state_space = [initial_marking]
-                state_space_dict = {str(initial_marking): 0}
                 json_graph = {
                     'format': 'ltsvisualizer',
                     'version': 1,
@@ -952,9 +951,8 @@ class PetriNet {
                         produced_flow = transition.flow(mode)[1]
                         transition.fire(mode)
                         nextMarking = self.n.get_marking()
-                        nextMarkingStr = str(nextMarking)
-                        if nextMarkingStr in state_space_dict:
-                            nextIndex = state_space_dict[nextMarkingStr]
+                        if nextMarking in state_space:
+                            nextIndex = state_space.index(nextMarking)
                             writer.write('(%s) -%s-> (%s): %s\n' % (currIndex, "[#darkorange]" if mark else "", nextIndex, transitionLabel))
                             json_graph['edges'].append(
                                 self._reachabilityEdgeToJson(
@@ -971,7 +969,6 @@ class PetriNet {
                         else:
                             nextIndex = len(state_space)
                             state_space.append(nextMarking)
-                            state_space_dict[nextMarkingStr] = nextIndex
                             writer.write('(%s) -%s-> (%s): %s\n' % (currIndex, "[#darkorange]" if mark else "", nextIndex, transitionLabel))
                             json_graph['nodes'].append({
                                 'id': str(nextIndex),
@@ -991,7 +988,7 @@ class PetriNet {
                                     produced_flow
                                 )
                             )
-                            nrOfDependencies += 1 + self.generateReachabilityGraph(writer, state_space, state_space_dict, nextIndex, level + 1, json_graph)
+                            nrOfDependencies += 1 + self.generateReachabilityGraph(writer, state_space, nextIndex, level + 1, json_graph)
                         self.n.set_marking(currMarking)
 
             if initial:

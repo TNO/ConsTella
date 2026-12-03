@@ -77,7 +77,7 @@ class PetriNetToAbstractTspecGenerator extends AbstractGenerator {
             '-srfile="' + statusReportFile+'"',
             '-pspath="' + pspath +'"'
         )
-        if( GENERATE_REACHABILITY_GRAPH) {
+        if (GENERATE_REACHABILITY_GRAPH) {
             commandLine +=  '-rg'
         }
         System.out.println('''Executing (timeout: «TIMEOUT_MINUTES» minutes) : «commandLine.join(' ')»''')
