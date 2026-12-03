@@ -78,6 +78,20 @@ class Utils
 {
     static val INDENT = 4
     
+    // Generates the Python 'log'/'info' helper functions shared by the generated
+    // PetriNet model and the OnlineMBT_Controller script. Requires 'import datetime'
+    // in the including template.
+    static def CharSequence generateLogFunctions() '''
+        def log(level, message):
+            timestamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
+            sLevel = f"[{level}]" if level else ""
+            print(f"[{timestamp}] {sLevel} {message}")
+        
+        
+        def info(message):
+            log('INFO', message)
+    '''
+    
     // Added for Asserts
     dispatch def String printConstraint(DataAssertions ref) {
         return printConstraint(ref.eContainer as Update) + "." + ref.name
@@ -669,6 +683,7 @@ class Utils
         return 
             '''
             import copy
+            import functools
             import json
             if __package__ is None or __package__ == '':
                 from «prod_name»_reporting import get_reporting, Location
@@ -678,13 +693,22 @@ class Utils
             class Data:
                 
                 @staticmethod
+                @functools.cache
+                def _is_int_key(key):
+                    if not isinstance(key, str):
+                        return False
+                    if key.isdigit():
+                        return True
+                    if len(key) < 2 or key[0] != '-':
+                        return False
+                    return all(c.isdigit() for c in key[1:])
+                
+                @staticmethod
                 def int_keys(ordered_pairs):
                     result = {}
                     for key, value in ordered_pairs:
-                        try:
+                        if Data._is_int_key(key):
                             key = int(key)
-                        except ValueError:
-                            pass
                         result[key] = value
                     return result
                 
@@ -700,10 +724,14 @@ class Utils
         var txt =
         '''
         import asyncio
+        import datetime
         import random
         
         from «envModel.specification.name» import «envModel.specification.name»Model
         from «sutModel.specification.name» import «sutModel.specification.name»Model
+        
+        
+        «generateLogFunctions»
         
         
         class OnlineMBTController:
@@ -715,25 +743,25 @@ class Utils
                         # item = await self.ni_queue.get()
                         try:
                             item = await asyncio.wait_for(self.ni_queue.get(), timeout=1)
-                            print(f' [Test Client] Received Message: {item}')
+                            log('Test Client', f'Received Message: {item}')
                             self.cpn.n.place(item[0]).add(item[1])
                             self.ni_queue.task_done()
                         except asyncio.TimeoutError:
-                            print(' [INFO] Time-out')
+                            info('Time-out')
                     elif not is_client and dead_marking:
                         # item = await self.rq_queue.get()
                         try:
                             item = await asyncio.wait_for(self.rq_queue.get(), timeout=1)
-                            print(f' [SUT] Received Message: {item}')
+                            log('SUT', f'Received Message: {item}')
                             self.spn.n.place(item[0]).add(item[1])
                             self.rq_queue.task_done()
                         except asyncio.TimeoutError:
-                            print(' [INFO] Time-out')
+                            info('Time-out')
                     else:
                         if is_client:
-                            print(' [Test Client] Going to Fire a Transition!')
+                            log('Test Client', 'Going to Fire a Transition!')
                         else:
-                            print(' [SUT] Going to Fire a Transition!')
+                            log('SUT', 'Going to Fire a Transition!')
                     dead_marking = False
                     enabled_transition_modes = {}
                     for t in pnMod.n.transition():
@@ -743,9 +771,9 @@ class Utils
                     if not enabled_transition_modes:
                         dead_marking = True
                         if is_client:
-                            print(' [Test Client] Deadlock Marking Detected! Waiting for Message.. ')
+                            log('Test Client', 'Deadlock Marking Detected! Waiting for Message.. ')
                         else:
-                            print(' [SUT] Deadlock Marking Detected! Waiting for Message.. ')
+                            log('SUT', 'Deadlock Marking Detected! Waiting for Message.. ')
                     choices = {}
                     idx = 0
                     for key, value in enabled_transition_modes.items():
@@ -755,28 +783,28 @@ class Utils
                     if not dead_marking:
                         value = random.randint(0, idx - 1)
                         if is_client:
-                            print(' [Test Client] Selected Transition: ', choices.get(int(value)))
+                            log('Test Client', 'Selected Transition: %s' % (choices.get(int(value)),))
                         else:
-                            print(' [SUT] Selected Transition: ', choices.get(int(value)))
+                            log('SUT', 'Selected Transition: %s' % (choices.get(int(value)),))
                         t, m = choices.get(int(value))
                         t.fire(m)
                         if is_client:
-                            print(' [Test Client] Transition Fired! ')
+                            log('Test Client', 'Transition Fired! ')
                         else:
-                            print(' [SUT] Transition Fired! ')
+                            log('SUT', 'Transition Fired! ')
                         if is_client:
                             for ch in self.ClientToSUTchannels:
                                 if not pnMod.n.place(ch).is_empty():
                                     m = pnMod.n.get_marking()
                                     pnMod.n.place(ch).remove(m.get(ch))
-                                    print(' [Test Client] Sent Request')
+                                    log('Test Client', 'Sent Request')
                                     await self.rq_queue.put((ch, m.get(ch)))
                         else:
                             for ch in self.SUTToClientchannels:
                                 if not pnMod.n.place(ch).is_empty():
                                     m = pnMod.n.get_marking()
                                     pnMod.n.place(ch).remove(m.get(ch))
-                                    print(' [SUT] Sent Notification')
+                                    log('SUT', 'Sent Notification')
                                     await self.ni_queue.put((ch, m.get(ch)))
         
             def __init__(self):
@@ -784,7 +812,7 @@ class Utils
                 self.ni_queue = asyncio.Queue(maxsize=2)  # single output queue
                 self.cpn = «envModel.specification.name»Model()  # for each client component
                 self.spn = «sutModel.specification.name»Model()  # for each SUT
-                print(" [INFO] Loaded CPN models and Initialized Queues.")
+                info("Loaded CPN models and Initialized Queues.")
                 cIntfP = self.cpn.determineInterfacePlaces()  # create set, by iterating over each client component
                 sIntfP = self.spn.determineInterfacePlaces()  # create set, by iterating over each SUT component
                 # From the point of view of SUT
