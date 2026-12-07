@@ -164,6 +164,7 @@ class CPNClient:
         bpmn_path: str,
         num_tests: int = 1,
         depth_limit: int = 1000,
+        state_limit int = 0,
         save_to: Optional[str] = None
     ) -> str:
         """
@@ -175,7 +176,7 @@ class CPNClient:
         url = f"{self.base_url}/TestGenerator"
         with open(bpmn_path, "rb") as f:
             files = {"bpmn-file": (self._name_without_ext(bpmn_path), f, "application/xml")}
-            form = {"prj-params": json.dumps({"num-tests": num_tests, "depth-limit": depth_limit})}
+            form = {"prj-params": json.dumps({"num-tests": num_tests, "depth-limit": depth_limit, "state-limit": state_limit})}
             resp = self._safe(self.session.post, url, files=files, data=form, timeout=max(self.timeout, 120))
         content = self._check(resp)
 

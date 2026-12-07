@@ -134,11 +134,12 @@ Note: The `regression-test` subcommand is optional. If omitted, it's automatical
 
 **Mode 2: testgen**
 ```
-CPNRegressionTest.py [global-args] testgen <model.bpmn> [--num-tests N] [--depth-limit N] [--out path.zip]
+CPNRegressionTest.py [global-args] testgen <model.bpmn> [--num-tests N] [--depth-limit N] [--state-limit N] [--out path.zip]
 ```
 - `<model.bpmn>`: Path to BPMN model
 - `--num-tests N`: Number of test cases to generate (default: 1)
 - `--depth-limit N`: Search depth limit (default: 1000)
+- `--state-limit N`: Reachability graph state limit (default: 0)
 - `--out path.zip`: Custom output path for generated ZIP file (optional)
 
 **Examples**:
@@ -217,4 +218,8 @@ except ImportError:
 ### Custom Python Installation
 
 Users can specify a custom Python interpreter via the `BPMN4S_PYTHON` environment variable. The startup script will detect if the specified Python path is already a virtual environment and in that case use it directly.
+
+### Increasing the time-out for test-generation
+
+Users can specify a custom timeout via the `BPMN4S_TIMEOUT_MINUTES` environment variable. This time-out value will be used for test-case generation which can take a long time for large models. The default value of this timeout is 10 minutes.
 

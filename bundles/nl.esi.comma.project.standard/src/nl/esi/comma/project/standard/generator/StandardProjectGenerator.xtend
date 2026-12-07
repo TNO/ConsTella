@@ -84,12 +84,13 @@ class StandardProjectGenerator extends AbstractGenerator {
 
     def doGenerate(OfflineGenerationBlock task, ResourceSet rst, IFileSystemAccess2 fsa, IGeneratorContext ctx) {
         val bpmnURI = if (!task.bpmn.nullOrEmpty) task.eResource.resolveUri(task.bpmn)
+        
         val productURI = if (bpmnURI === null) {
                 task.eResource.resolveUri(task.product)
             } else {
                 val numTests = task.numTests <= 0 ? 1 : task.numTests
                 val depthLimit = task.depthLimit <= 0 ? 300 : task.depthLimit
-                val stateLimit = task.stateLimit <= 0 ? 1000 : task.stateLimit
+                val stateLimit = task.stateLimit < 0 ? 1000 : task.stateLimit
                 val pspecFsa = fsa.createFolderAccess(FOLDER_PSPEC)
 
                 (new Bpmn4sToPspecGenerator(numTests, depthLimit, stateLimit)).doGenerate(rst, bpmnURI, pspecFsa, ctx)

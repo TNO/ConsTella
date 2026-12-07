@@ -36,14 +36,16 @@ import static extension nl.esi.xtext.common.lang.utilities.EcoreUtil3.*
 
 class PetriNetToAbstractTspecGenerator extends AbstractGenerator {
 
-    static val TIMEOUT_MINUTES = Integer.getInteger('atspec.generation.timeout', 10)
-    static val GENERATE_REACHABILITY_GRAPH = computeGenerateReachabilityGraph()
+    static val TIMEOUT_MINUTES = computeTimeoutMinutes()
 
-    private static def boolean computeGenerateReachabilityGraph() {
-        val value = System.getProperty('generate.reachability.graph')
-        return value !== null && (value.empty || value.equalsIgnoreCase('yes') || value.equalsIgnoreCase('true'))
+    private static def int computeTimeoutMinutes() {
+        try {
+            return Integer.parseInt(System.getenv('BPMN4S_TIMEOUT_MINUTES') ?: '10')
+        } catch (Exception e) {
+            System.err.println('Failed to parse BPMN4S_TIMEOUT_MINUTES environment variable: ' + e.message)
+            return 10
+        }
     }
-
     val IStatusReporting reporting;
     val String pythonExe;
 
@@ -77,9 +79,6 @@ class PetriNetToAbstractTspecGenerator extends AbstractGenerator {
             '-srfile="' + statusReportFile+'"',
             '-pspath="' + pspath +'"'
         )
-        if (GENERATE_REACHABILITY_GRAPH) {
-            commandLine +=  '-rg'
-        }
         System.out.println('''Executing (timeout: «TIMEOUT_MINUTES» minutes) : «commandLine.join(' ')»''')
         val process = Runtime.getRuntime().exec(commandLine.toArray(<String>newArrayOfSize(commandLine.size)))
         val errOut = new ByteArrayOutputStream
