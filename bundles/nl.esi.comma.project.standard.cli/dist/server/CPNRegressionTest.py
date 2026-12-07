@@ -184,6 +184,7 @@ def cmd_testgen(args: argparse.Namespace) -> int:
             bpmn_path=args.bpmn,
             num_tests=args.num_tests,
             depth_limit=args.depth_limit,
+            state_limit=args.state_limit,
             save_to=args.out if args.out else None
         )
     except CPNClientError as e:
@@ -221,6 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_tg.add_argument("bpmn", help="Path to a BPMN file")
     p_tg.add_argument("--num-tests", type=int, default=1, help="Number of testcases (default: 1)")
     p_tg.add_argument("--depth-limit", type=int, default=1000, help="Depth limit (default: 1000)")
+    p_tg.add_argument("--state-limit", type=int, default=0, help="State limit (default: 0)")
     p_tg.add_argument("--out", help="Optional custom output path for ZIP file")
     p_tg.set_defaults(func=cmd_testgen)
 
