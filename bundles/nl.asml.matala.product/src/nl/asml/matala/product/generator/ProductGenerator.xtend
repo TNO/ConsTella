@@ -79,7 +79,7 @@ class ProductGenerator extends AbstractGenerator {
 		
 		val depth_limit = prod.specification.depthLimits.intValue ?: 300
 		
-		val state_limit = prod.specification.stateLimits.intValue ?: 1000;
+		val state_limit = prod.specification.stateLimits.intValue ?: 0;
 		
 		val num_tests = prod.specification.numTests.intValue ?: 1
 		

@@ -596,7 +596,7 @@ class imagingModel:
             writer.write('(%s) #red\n' % (currIndex,))
             log('RG-INFO', 'Depth limit reached! Terminating path.')
             return nrOfDependencies
-        elif len(state_space) > 1000:
+        elif len(state_space) > 0:
             writer.write('(%s) #red\n' % (currIndex,))
             log('RG-INFO', 'State-space limit reached! Terminating path.')
             return nrOfDependencies
@@ -807,11 +807,6 @@ if __name__ == '__main__':
                         default="",
                         help="The relatve path to the pspec file to be used for test generation")
 
-    parser.add_argument("-rg","--reachability_graph",
-                        action="store_true",
-                        default=False,
-                        help="Enable generation of reachability graph")
-
     p = parser.parse_args()
     p.tspec_dir.mkdir(exist_ok=True)
     p.plantuml_dir.mkdir(exist_ok=True)
@@ -836,13 +831,6 @@ if __name__ == '__main__':
         info("SCN Generation Finished.")
         b = datetime.datetime.now()
         # s.goto(0)
-        if p.reachability_graph:
-            info("Starting Reachability Graph Generation")
-            fname = p.plantuml_dir / "rg.plantuml"
-            with open(fname, 'w') as f:
-                pn.generateReachabilityGraph(f)
-                info("Created %s" % (fname,))
-            info("Reachability Graph Generation Finished")
         c = datetime.datetime.now()
         info("Starting Test Generation.")
         pn.initializeTestGeneration()
@@ -899,9 +887,9 @@ if __name__ == '__main__':
         e = datetime.datetime.now()
         info("Time Statistics")
         info("   * Reachability Computation: %s" % (b - a))
-        info("   * Reachability PUML Creation: %s" % (c - b))
+        info("   * Reachability PlantUML Creation: %s" % (c - b))
         info("   * Test Generation: %s" % (d - c))
-        info("   * PlantUML View Generation: %s" % (e - d))
+        info("   * Test PlantUML Creation: %s" % (e - d))
         # print("[INFO] Starting Command-Line Simulation.")
         # simulate(pn.n)
         
