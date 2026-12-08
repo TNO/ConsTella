@@ -7,6 +7,9 @@ Bundle-Version: 4.2.0.qualifier
 Bundle-SymbolicName: nl.esi.comma.project.standard.tests; singleton:=true
 Bundle-ActivationPolicy: lazy
 Require-Bundle: nl.esi.comma.project.standard,
+ nl.esi.comma.project.standard.cli,
+ nl.asml.matala.server,
+ com.google.inject,
  com.google.gson,
  org.eclipse.xtext.testing,
  org.eclipse.xtext.xbase.testing,

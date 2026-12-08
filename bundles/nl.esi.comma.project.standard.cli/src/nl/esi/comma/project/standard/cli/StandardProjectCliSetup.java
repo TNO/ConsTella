@@ -17,7 +17,7 @@ import com.google.inject.Injector;
 
 import nl.esi.comma.project.standard.StandardProjectStandaloneSetupGenerated;
 
-class StandardProjectCliSetup extends StandardProjectStandaloneSetupGenerated {
+public class StandardProjectCliSetup extends StandardProjectStandaloneSetupGenerated {
 	@Override
 	public Injector createInjector() {
 		return Guice.createInjector(new StandardProjectCliModule());

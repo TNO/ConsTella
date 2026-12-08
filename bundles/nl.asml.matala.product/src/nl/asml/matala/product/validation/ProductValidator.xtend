@@ -531,19 +531,20 @@ class ProductValidator extends AbstractProductValidator {
             }
             RecordFieldAssignmentAction case field.type.isRecordType && exp instanceof ExpressionRecord: {
                 (exp as ExpressionRecord).fields.forEach[ actField |
-                    val fieldPrefix = prefix + fieldAccess.serialize + '.'
+                    val fieldPrefix = prefix + fieldPath + '.'
                     findAndGroupSingleValueAssignments(actField, fieldPrefix, assignments)
                 ]
             }
             RecordFieldAssignmentAction case field.type.isRecordType: {
                 val allPaths = getFieldPaths(field.type.typeObject as RecordTypeDecl)
-                allPaths.keySet.map[map[name].join(".")].forEach[ path |
-                    val fullPath = prefix + fieldAccess.serialize + "." + path
+                val actionPath = fieldPath
+                allPaths.keySet.map[map[name].join(".")].toList.forEach[ path |
+                    val fullPath = prefix + actionPath + "." + path
                     assignments.computeIfAbsent(fullPath)[newArrayList] += it
                 ]
             }
             RecordFieldAssignmentAction: {
-                assignments.computeIfAbsent(prefix + fieldAccess.serialize)[newArrayList] += it
+                assignments.computeIfAbsent(prefix + fieldPath)[newArrayList] += it
             }
             Field case recordField.type.isVectorType,
             Field case recordField.type.isMapType: {
@@ -565,13 +566,18 @@ class ProductValidator extends AbstractProductValidator {
         switch (it: source) {
             RecordFieldAssignmentAction case field.type.isVectorType,
             RecordFieldAssignmentAction case field.type.isMapType: {
-                assignments.computeIfAbsent(prefix + fieldAccess.serialize)[newArrayList] += it
+                assignments.computeIfAbsent(prefix + fieldPath)[newArrayList] += it
             }
             Field case recordField.type.isVectorType,
             Field case recordField.type.isMapType: {
                 assignments.computeIfAbsent(prefix + recordField.name)[newArrayList] += it
             }
         }
+    }
+
+    /** Dotted path of the assigned variable and fields, without serializing (the formatter can fail on partial models). */
+    private static def String getFieldPath(RecordFieldAssignmentAction action) {
+        (#[action.assignment?.name] + action.fields.map[name]).join('.')
     }
 
     /**
