@@ -27,6 +27,11 @@
     <packaging>eclipse-plugin</packaging>
     <name>Matala Design</name>
 
+    <properties>
+        <!-- Use -Ddoc.phase=none to skip generating the documentation (the bundle is still built) -->
+        <doc.phase>prepare-package</doc.phase>
+    </properties>
+
     <build>
         <plugins>
             <plugin>
@@ -114,7 +119,7 @@
                 <version>3.5.0</version>
                 <executions>
                     <execution>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>java</goal>
                         </goals>
@@ -140,7 +145,7 @@
                 <artifactId>maven-antrun-plugin</artifactId>
                 <executions>
                     <execution>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <configuration>
                             <target>
                                 <replace token="platform:/resource/" value="../../../"
@@ -163,7 +168,7 @@
                 <version>0.10.0-SNAPSHOT</version>
                 <executions>
                     <execution>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>ecoredoc</goal>
                         </goals>
@@ -231,7 +236,7 @@
                     <!-- Rendering the Eclipse Help pages -->
                     <execution>
                         <id>generate-eclipse-help</id>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>process-asciidoc</goal>
                         </goals>
@@ -252,7 +257,7 @@
                     <!-- Rendering Website -->
                     <execution>
                         <id>generate-website</id>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>process-asciidoc</goal>
                         </goals>
@@ -272,7 +277,7 @@
                     <!-- Rendering the PDF -->
                     <execution>
                         <id>generate-pdf</id>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>process-asciidoc</goal>
                         </goals>
@@ -299,7 +304,7 @@
                 <artifactId>geneclipsetoc-maven-plugin</artifactId>
                 <executions>
                     <execution>
-                        <phase>prepare-package</phase>
+                        <phase>${doc.phase}</phase>
                         <goals>
                             <goal>geneclipsetoc</goal>
                         </goals>
