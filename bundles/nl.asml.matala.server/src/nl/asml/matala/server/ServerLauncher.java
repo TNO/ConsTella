@@ -42,6 +42,8 @@ public class ServerLauncher extends nl.esi.xtext.lsp.server.ServerLauncher {
 	private static final String LSP_PORT = "--lsp-port";
 	private static final String REPOSITORY_PATH = "--repository-path";
 	private static final String OUTPUT_PATH = "--output-path";
+	private static final String WEB_PATH = "--web-path";
+	private static final String SERVER_PATH = "--server-path";
 	private static final String TRACE = "--trace";
 	private static final int DEFAULT_REST_PORT = 9091;
     private static final int DEFAULT_LSP_PORT = 9092;
@@ -55,7 +57,9 @@ public class ServerLauncher extends nl.esi.xtext.lsp.server.ServerLauncher {
         int restPort = getArgValue(args, REST_PORT, DEFAULT_REST_PORT);
         String repositoryPath = getArgString(args, REPOSITORY_PATH, DEFAULT_REPOSITORY_PATH);
         String outputPath = getArgString(args, OUTPUT_PATH, DEFAULT_OUTPUT_PATH);
-        var restServer = new RestServer(restPort, repositoryPath, outputPath, injector);
+        String webPath = getArgString(args, WEB_PATH, null);
+        String serverPath = getArgString(args, SERVER_PATH, null);
+        var restServer = new RestServer(restPort, repositoryPath, outputPath, webPath, serverPath, injector);
 
         try {
             LOG.info("Starting REST file server on port {}", restPort);

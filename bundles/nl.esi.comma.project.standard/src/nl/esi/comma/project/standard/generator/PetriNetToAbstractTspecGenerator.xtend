@@ -24,6 +24,7 @@ import java.util.concurrent.TimeUnit
 import nl.esi.xtext.common.lang.reporting.IStatusReporting
 import nl.esi.xtext.common.lang.reporting.StatusReport
 import nl.esi.xtext.common.lang.reporting.StatusReportHelper
+import nl.esi.xtext.types.generator.CmdLineContext
 import org.eclipse.emf.common.util.URI
 import org.eclipse.emf.ecore.resource.Resource
 import org.eclipse.emf.ecore.resource.ResourceSet
@@ -79,11 +80,13 @@ class PetriNetToAbstractTspecGenerator extends AbstractGenerator {
             '-srfile="' + statusReportFile+'"',
             '-pspath="' + pspath +'"'
         )
-        System.out.println('''Executing (timeout: «TIMEOUT_MINUTES» minutes) : «commandLine.join(' ')»''')
+        val out = if (ctx instanceof CmdLineContext && (ctx as CmdLineContext).out !== null) (ctx as CmdLineContext).out else System.out
+        val err = if (ctx instanceof CmdLineContext && (ctx as CmdLineContext).err !== null) (ctx as CmdLineContext).err else System.err
+        out.println('''Executing (timeout: «TIMEOUT_MINUTES» minutes) : «commandLine.join(' ')»''')
         val process = Runtime.getRuntime().exec(commandLine.toArray(<String>newArrayOfSize(commandLine.size)))
         val errOut = new ByteArrayOutputStream
-        process.inputReader.pipeTo(System.out)
-        process.errorReader.pipeTo(System.err, new PrintStream(errOut))
+        process.inputReader.pipeTo(out)
+        process.errorReader.pipeTo(err, new PrintStream(errOut))
         val report = if (!process.waitFor(TIMEOUT_MINUTES, TimeUnit::MINUTES)) {
             process.destroyForcibly
             val childReports = newArrayList()
