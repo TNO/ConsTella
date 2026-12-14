@@ -132,17 +132,24 @@ def gensym(length=32, prefix="gensym_", timestamp:bool=False):
 
     return prefix + symbol
 
-def load_module(source, package="src-gen.server.CPNServer") -> types.ModuleType:
+def load_module(source, package="src-gen.server.CPNServer", location=None) -> types.ModuleType:
     """
     pre-loads file source as a module, and
     returns a CPN instance.
 
-    :param source: submodule to be loaded
+    :param source: submodule to be loaded (the unique name of the module)
     :param package: prefix of package in which source is found (Default: CPNServer)
+    :param location: optional directory of the generated module, used as is (its folder name
+                     does not need to match source)
     :return: loaded module
     """
 
-    spec = importlib.util.find_spec(f".{source}", package=package)
+    if location is not None:
+        init_file = os.path.join(location, "__init__.py")
+        spec = importlib.util.spec_from_file_location(
+            f"{package}.{source}", init_file, submodule_search_locations=[location])
+    else:
+        spec = importlib.util.find_spec(f".{source}", package=package)
     assert spec is not None, f"Package \"{package}.{source}\" not found!"
 
     module = importlib.util.module_from_spec(spec)
@@ -161,9 +168,8 @@ def unload_module(source, package="src-gen.server.CPNServer") -> types.ModuleTyp
     :param package: prefix of package in which source is found (Default: CPNServer)
     """
 
-    spec = importlib.util.find_spec(f".{source}", package=package)
-    assert spec is not None, f"Package \"{package}.{source}\" not found!"
-    
+    assert f"{package}.{source}" in sys.modules, f"Package \"{package}.{source}\" not found!"
+
     del sys.modules[f"{package}.{source}"]
     del pn[source]
 

@@ -223,3 +223,7 @@ Users can specify a custom Python interpreter via the `BPMN4S_PYTHON` environmen
 
 Users can specify a custom timeout via the `BPMN4S_TIMEOUT_MINUTES` environment variable. This time-out value will be used for test-case generation which can take a long time for large models. The default value of this timeout is 10 minutes.
 
+### Developer mode (`--dev`)
+
+`CPNServer.py --dev` does not start the Java server but assumes it is already running (e.g. from Eclipse using `Project REST Server (dev).launch` from the `nl.asml.matala.launch` project) on REST port 9091 and LSP port 9092 (`--rest-port` / `--lsp-port` to override). Both servers must be started with the same `--output-path` (`<temp>/bpmn4s/dev`), `--web-path`, `--server-path` and `--repository-path`. See the `CPNServer dev (web)` / `CPNServer dev (no web)` launch configurations in `.vscode/launch.json`.
+

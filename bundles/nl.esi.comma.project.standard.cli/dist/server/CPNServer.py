@@ -24,7 +24,6 @@ firing.
 import os
 import sys
 import json
-import shutil
 import tempfile
 import subprocess
 import threading
@@ -43,7 +42,8 @@ except ImportError:
     import CPNUtils as utils          # when run directly (python server/CPNServer.py)
 
 from fastapi import FastAPI, UploadFile, File, Form, WebSocket, WebSocketDisconnect, Body, Request
-from fastapi.responses import JSONResponse, FileResponse, Response
+from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
+from starlette.background import BackgroundTask
 from fastapi.middleware.cors import CORSMiddleware
 
 import websockets
@@ -85,8 +85,22 @@ BPMN4S_TEMP = os.path.join(SYS_TEMP,'bpmn4s')
 if not os.path.exists(BPMN4S_TEMP):
     os.makedirs(BPMN4S_TEMP)
 
-TEMP_FILE   = tempfile.TemporaryDirectory(prefix=f'{utils.gensym(prefix="cpnserver_",timestamp=True)}_', dir = BPMN4S_TEMP, ignore_cleanup_errors=True)
-TEMP_PATH = os.path.abspath(TEMP_FILE.name)
+# Development mode (--dev): the Java server is already running (e.g. started from Eclipse) on fixed ports and
+# with a fixed output path, instead of being started (with free ports and a private temp directory) by this server.
+# Both servers must be started with the same --output-path, --web-path, --server-path and --repository-path.
+DEV_MODE = '--dev' in sys.argv
+DEV_REST_PORT = 9091   # default of the Java ServerLauncher (--rest-port)
+DEV_LSP_PORT = 9092    # default of the Java ServerLauncher (--lsp-port)
+DEV_OUTPUT_PATH = os.path.join(BPMN4S_TEMP, 'dev')
+
+TEMP_FILE: Optional[tempfile.TemporaryDirectory] = None
+if DEV_MODE:
+    # Fixed output path, shared with the (manually started) Java server: pass the same path as --output-path
+    TEMP_PATH = DEV_OUTPUT_PATH
+    os.makedirs(TEMP_PATH, exist_ok=True)
+else:
+    TEMP_FILE = tempfile.TemporaryDirectory(prefix=f'{utils.gensym(prefix="cpnserver_",timestamp=True)}_', dir = BPMN4S_TEMP, ignore_cleanup_errors=True)
+    TEMP_PATH = os.path.abspath(TEMP_FILE.name)
 sys.path.append(TEMP_PATH)
 
 # LSP subprocess port - will be set at runtime
@@ -119,7 +133,8 @@ async def lifespan(app: FastAPI):
             logger.debug("LSP subprocess did not respond, force terminating...")
             lsp_proc.kill()
             lsp_proc.wait()
-    TEMP_FILE.cleanup()
+    if TEMP_FILE is not None:
+        TEMP_FILE.cleanup()
     logger.info("Server shutdown complete")
 
 # Initiating a FastAPI application
@@ -134,164 +149,92 @@ app.add_middleware(
     expose_headers=["Content-Disposition"],
 )
 
-def build_and_load_model(model_path:str):
+class GenerationReportZip(Exception):
+    """Generation reported an error; carries the full result (zip) as returned by the Java REST server,
+    which is handled by the frontend exactly like the result of test generation."""
+    def __init__(self, response: StreamingResponse):
+        super().__init__("Generation failed, result available as zip")
+        self.response = response
 
-    model_dir, model_name = os.path.split(model_path)
-    model_name, model_ext = os.path.splitext(model_name)
-    model_name = utils.sanitize_variable_name(model_name)
-    taskname:str = f"server"
-    prj_template:str = """Project project {{
-    Generate Simulator {{
-        {0} {{
-          bpmn-file "{1}.bpmn"
-        }}
-      }}
-    }}
+async def _post_streaming(fragment: str, params: dict, content: bytes):
+    """POST to the Java REST server without buffering zip responses.
+
+    A zip response is streamed through to the client (returned as StreamingResponse, the connection is closed
+    when the stream ends). Any other response is read completely and returned as httpx.Response.
     """
-    # Generate the module
-    prj_filename:str = os.path.join(model_dir,f'{model_name}.prj')
-    with open(prj_filename, "w") as file1:
-        prj_content = prj_template.format(taskname,model_name)
-        file1.write(prj_content)
-    result = subprocess.run([JAVA_PATH,"-jar",BPMN4S_GEN,"-l", prj_filename],shell=True, capture_output=True)
+    client = httpx.AsyncClient(timeout=None)
+    try:
+        request = client.build_request("POST", f"{_rest_url()}/{fragment}", params=params, content=content)
+        resp = await client.send(request, stream=True)
+    except BaseException:
+        await client.aclose()
+        raise
+
+    async def close():
+        await resp.aclose()
+        await client.aclose()
+
+    if resp.headers.get("content-type", "").startswith("application/zip"):
+        headers = {name: resp.headers[name] for name in ("content-disposition", "content-length") if name in resp.headers}
+        return StreamingResponse(resp.aiter_raw(), status_code=resp.status_code, headers=headers,
+                                 media_type="application/zip", background=BackgroundTask(close))
+    try:
+        await resp.aread()
+    finally:
+        await close()
+    return resp
+
+async def generate_model_files(model_name: str, contents: bytes, base_name: Optional[str] = None) -> subprocess.CompletedProcess:
+    """Let the Java REST server generate the simulation files of a BPMN model.
+
+    The Java server writes the bpmn/prj files and the generated module into TEMP_PATH
+    (its --output-path). Raises GenerationReportZip when the generator reported an error and
+    BPMN4SException when no report is available.
+    """
+    try:
+        params = {"name": model_name}
+        if base_name:
+            params["base-name"] = base_name
+        resp = await _post_streaming("simulation/generate", params, contents)
+    except httpx.RequestError as e:
+        raise Exception(f"Connection failed to REST server: {e}")
+    if isinstance(resp, StreamingResponse):
+        raise GenerationReportZip(resp)
+    try:
+        info = resp.json()["response"]
+    except Exception:
+        raise Exception(f"Unexpected response from REST server ({resp.status_code}): {resp.text}")
+    result = subprocess.CompletedProcess(
+        args=["simulation/generate", model_name],
+        returncode=info.get("returncode", 1),
+        stdout=(info.get("stdout") or "").encode("utf-8"),
+        stderr=(info.get("stderr") or "").encode("utf-8"),
+    )
+    if resp.status_code != 200 or result.returncode != 0:
+        raise utils.BPMN4SException(cliargs=info.get("cliargs", {'bpmn-file': model_name}), result=result)
+    return result
+
+async def build_and_load_model(model_name: str, contents: bytes, base_name: Optional[str] = None):
+    model_name = utils.sanitize_variable_name(model_name)
+    taskname:str = "server"
+    # Generate the module (in the Java REST server)
+    result = await generate_model_files(model_name, contents, base_name)
     if result.stdout:
         logger.debug("build_and_load_model stdout: %s", result.stdout.decode('utf-8', errors='replace').rstrip())
     if result.stderr:
         logger.debug("build_and_load_model stderr: %s", result.stderr.decode('utf-8', errors='replace').rstrip())
-    if result.returncode != 0: 
-        raise utils.BPMN4SException(
-            cliargs={
-                'bpmn-file': model_name
-            }, 
-            result=result
-            )
-    # Move all input files to the bpmn folder within the generated module
-    bpmn_dir = os.path.join(model_dir, 'src-gen', taskname, 'CPNServer', model_name, 'bpmn')
+
+    # The Java server generated everything in <TEMP_PATH>/<model_name>/src-gen/<task>/CPNServer/<base name>;
+    # use that module as is, only the bpmn/prj input files are moved into its bpmn folder.
+    file_name = utils.sanitize_variable_name(base_name) if base_name else model_name
+    request_dir = os.path.join(TEMP_PATH, model_name)
+    module_dir = os.path.join(request_dir, 'src-gen', taskname, 'CPNServer', file_name)
+    bpmn_dir = os.path.join(module_dir, 'bpmn')
     os.makedirs(bpmn_dir, exist_ok=True)
-    filename_wildcard = os.path.join(TEMP_PATH,f"{model_name}.*")
-    utils.move(filename_wildcard, bpmn_dir)
+    utils.move(os.path.join(request_dir, f"{file_name}.*"), bpmn_dir)
     # Now load the module
-    module = utils.load_module(source=model_name,package=f"src-gen.{taskname}.CPNServer")
+    module = utils.load_module(source=model_name, location=module_dir)
     return module, result
-
-def generate_tests( model_path:str, num_tests:int=1, depth_limit:int=500, state_limit:int=1000):
-
-    model_dir, model_name = os.path.split(model_path)
-    model_name, model_ext = os.path.splitext(model_name)
-    model_name = utils.sanitize_variable_name(model_name)
-    taskname:str = f"testgen"
-    prj_template:str = """Project project {{
-      Generate Tests {{
-        {0} {{
-          bpmn-file "{1}.bpmn"
-          num-tests {2}
-          depth-limit {3}
-          state-limit {4}
-          cpnserver-path "{5}"
-        }}
-      }}
-    }}
-    """
-     # Normalize the server path and always write it using forward slashes.
-    server_path = os.path.normpath(SERVER_PATH).replace(os.sep, "/")
-
-    prj_filename:str = os.path.join(model_dir,f'{model_name}.prj')
-    with open(prj_filename, "w") as file1:
-        prj_content = prj_template.format(taskname,model_name,num_tests,depth_limit,state_limit, server_path)
-        file1.write(prj_content)
-    result = subprocess.run([JAVA_PATH,"-jar",BPMN4S_GEN,"-l", prj_filename],shell=True, capture_output=True)
-    if result.stdout:
-        logger.debug("generate_tests stdout: %s", result.stdout.decode('utf-8', errors='replace').rstrip())
-    if result.stderr:
-        logger.debug("generate_tests stderr: %s", result.stderr.decode('utf-8', errors='replace').rstrip())
-    cli_args= {
-        'bpmn-file': model_name,
-        'num-tests': num_tests,
-        'depth-limit': depth_limit,
-        'state-limit': state_limit,
-    }
-
-    # zip filename (without .zip extension)
-    zip_filename = os.path.join(model_dir,model_name)
-    # path to root folder
-    root_dir = os.path.join(model_dir,'src-gen')
-    # path to directory about to be zipped
-    output_dir = os.path.join(root_dir,taskname)
-    os.makedirs(output_dir, exist_ok=True)
-    # the backend generates a report folder in the root_dir (doesn't know taskname), we need to move it to the output_dir
-    report_path = os.path.join(output_dir, 'report')
-    os.rename(os.path.join(root_dir,'report'), report_path)
-    # store results in the report dir
-    utils.store_results(report_path, result, cli_args)
-
-    tmp_dir, uid = os.path.split(model_dir)
-    write_eclipse_project(output_dir, model_name + '_' + uid)
-    write_status_report_html(output_dir, report_path)
-
-    # store bpmn and prj files in bpmn directory 
-    bpmn_dir = os.path.join(output_dir,'bpmn')
-    os.makedirs(bpmn_dir, exist_ok=True)
-    filename_wildcard = os.path.join(model_dir,f"{model_name}.*")
-    utils.move(filename_wildcard, bpmn_dir)
-    # make zip file
-    zip_filename = shutil.make_archive(base_name=zip_filename, format='zip', root_dir=output_dir)
-    try:
-        # remove generated tests 
-        shutil.rmtree(output_dir, ignore_errors=True)
-    except Exception as e:
-        logger.error(f"An error occurred while deleting generated test: {str(e)}", file=sys.stderr)
-    return zip_filename, result
-
-def write_eclipse_project(output_dir, model_name):
-    prj_template:str = """<?xml version="1.0" encoding="UTF-8"?>
-    <projectDescription>
-        <name>{0}</name>
-        <comment></comment>
-        <projects>
-        </projects>
-        <buildSpec>
-            <buildCommand>
-                <name>org.eclipse.xtext.ui.shared.xtextBuilder</name>
-                <arguments>
-                </arguments>
-            </buildCommand>
-        </buildSpec>
-        <natures>
-            <nature>org.eclipse.xtext.ui.shared.xtextNature</nature>
-        </natures>
-    </projectDescription>
-    """
-
-    try:
-        prj_filename:str = os.path.join(output_dir,f'.project')
-        with open(prj_filename, "w") as file1:
-            prj_content = prj_template.format(model_name)
-            file1.write(prj_content)
-    except Exception as e:
-        logger.warning("Could not write Eclipse project file")
-
-def write_status_report_html(output_dir, report_path):
-    """Write a self-contained status report HTML file to the output directory.
-
-    Reads the `status_report.html` template from `WEB_PATH` and embeds the
-    contents of `StatusReport.json` from `report_path` into it. The generated
-    file is fully self-contained, so it can be opened directly from the zip
-    archive without cross-origin or path issues.
-
-    Silently logs a warning if the HTML file cannot be written, but does not raise an exception.
-    """
-    try:
-        status_report_html = os.path.join(WEB_PATH, "status_report.html")
-        #read as string
-        with open(status_report_html, "r") as html_file:
-            status_report_html_str = html_file.read()
-            with open(os.path.join(report_path, "StatusReport.json"), "r") as status_report_json:
-                status_report_json_str = status_report_json.read()
-                status_report_html_str = status_report_html_str.replace("!__STATUS_REPORT_JSON__!", status_report_json_str)
-                with open(os.path.join(output_dir, "status_report.html"), "w") as output_html_file:
-                    output_html_file.write(status_report_html_str)
-    except Exception as e:
-        logger.warning("Could not write status report HTML") 
 
 def _normalized_upload_basename(upload_filename: str) -> str:
     """Normalize uploaded names so generated PRJ references match saved BPMN files."""
@@ -304,27 +247,21 @@ def _normalized_upload_basename(upload_filename: str) -> str:
 async def handle_bpmn(bpmn_file: UploadFile = File(alias="bpmn-file")):
     fname = bpmn_file.filename
     filename = _normalized_upload_basename(fname) + utils.gensym(prefix="_",timestamp=True)
-    bpmn_path = os.path.join(TEMP_PATH,f"{filename}.bpmn")
-
     contents = await bpmn_file.read()
-    with open(bpmn_path, "wb") as f:
-        f.write(contents)
 
     status_code = 200
     response = {'response': {'uuid': filename}}
     try:
         if utils.is_loaded_module(filename): 
             raise Exception(F"BPMN model '{filename}' is already loaded!")
-        module, result = build_and_load_model(bpmn_path)
-        bpmn_dir = os.path.join(module.__path__[0],'bpmn')
-        os.makedirs(bpmn_dir, exist_ok=True)
-        filename_wildcard = os.path.join(TEMP_PATH,f"{filename}.*")
-        utils.move(filename_wildcard, bpmn_dir)
+        module, result = await build_and_load_model(filename, contents, _normalized_upload_basename(fname))
         loaded = response['response']
         loaded['message'] = 'Package loaded successfully'
         loaded['returncode'] = result.returncode
         loaded['stdout'] = result.stdout.decode('utf-8').replace('\r\n','\n')
         loaded['stderr'] = result.stderr.decode('utf-8').replace('\r\n','\n')
+    except GenerationReportZip as e:
+        return e.response
     except utils.BPMN4SException as e:
         status_code = 400
         failed = response['response']
@@ -347,42 +284,19 @@ async def test_generator(
     bpmn_file: UploadFile = File(alias="bpmn-file"),
     prj_params: Optional[str] = Form(None, alias="prj-params"),
 ):
+    """Proxy test generation to the Java REST server, which creates the project,
+    runs the generator and returns the zipped result."""
     _args = json.loads(prj_params) if prj_params else {}
 
-    numTests = _args.get('num-tests',1)
-    depthLimit = _args.get('depth-limit',1000)
-    stateLimit = _args.get('state-limit',1000)
-
-    filename = _normalized_upload_basename(bpmn_file.filename)
-    uid = utils.gensym(prefix="", timestamp=True)
-    model_dir = os.path.join(TEMP_PATH, uid)
-    os.makedirs(model_dir, exist_ok=True)
-    model_path = os.path.join(model_dir, f"{filename}.bpmn")
-
+    params = {
+        "name": _normalized_upload_basename(bpmn_file.filename),
+        "num-tests": _args.get('num-tests', 1),
+        "depth-limit": _args.get('depth-limit', 1000),
+        "state-limit": _args.get('state-limit', 1000),
+    }
     contents = await bpmn_file.read()
-    with open(model_path, "wb") as f:
-        f.write(contents)
-
-    status_code = 200
-    response = {'response': {'uuid': filename}}
-    try:
-        zip_fname, result = generate_tests(model_path, num_tests=numTests, depth_limit=depthLimit, state_limit=stateLimit)
-        zip_dir, zip_path = os.path.split(zip_fname)
-        return FileResponse(os.path.join(zip_dir, zip_path), media_type='application/zip', filename=filename+'_'+ uid + ".zip")
-    except utils.BPMN4SException as e:
-        status_code = 400
-        failed = response['response']
-        failed['message'] = f'Error generating test cases from file {filename}'
-        failed['returncode'] = e.returncode
-        failed['stdout'] = e.stdout
-        failed['stderr'] = e.stderr
-        failed['cliargs'] = e.cliargs
-    except Exception as e:
-        status_code = 400
-        failed = response['response']
-        failed['exception'] = format_error(e)
-
-    return JSONResponse(response, status_code=status_code)
+    # Test generation can take long, so no timeout
+    return await _proxy_to_rest("POST", "tests/generate", params=params, body=contents, timeout=None)
 
 # The endpoint of our FastAPI app
 @app.delete("/BPMNParser/{uuid}")
@@ -531,6 +445,7 @@ async def _proxy_to_rest(
     body: bytes = None,
     params: dict = None,
     require_path: bool = False,
+    timeout: Optional[float] = None,  # None = no timeout; some operations take more than 10 minutes
 ) -> Response:
     """
     Generic proxy handler for forwarding requests to Java REST server.
@@ -552,7 +467,7 @@ async def _proxy_to_rest(
             return JSONResponse({"error": "path parameter is required"}, status_code=400)
     
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             if method == "GET":
                 resp = await client.get(f"{_rest_url()}/{fragment}", params=request_params)
             elif method == "POST":
@@ -567,11 +482,10 @@ async def _proxy_to_rest(
                 return JSONResponse({"error": "Unsupported HTTP method"}, status_code=405)
 
         media_type = resp.headers.get("content-type", "application/octet-stream")
-        return Response(
-            content=resp.content,
-            status_code=resp.status_code,
-            media_type=media_type,
-        )
+        response_headers = {}
+        if "content-disposition" in resp.headers:
+            response_headers["Content-Disposition"] = resp.headers["content-disposition"]
+        return Response(content=resp.content, status_code=resp.status_code, media_type=media_type, headers=response_headers)
 
     except httpx.TimeoutException:
         logger.error(f"REST server request timeout ({method})")
@@ -698,6 +612,11 @@ if __name__ == "__main__":
     parser.add_argument('--server-path', type=str, default=SERVER_PATH, help='Path to static server directory')
     parser.add_argument('--repository-path', type=str, default=MODELS_PATH, help='Path to model repository (passed to Java REST server)')
     parser.add_argument('--debug', action='store_true', help='Enable debug logging')
+    parser.add_argument('--dev', action='store_true',
+                        help=f'Development mode: do not start the Java server, assume it is already running on '
+                             f'--rest-port/--lsp-port and uses output path "{DEV_OUTPUT_PATH}"')
+    parser.add_argument('--rest-port', type=int, default=DEV_REST_PORT, help='REST port of the running Java server (only with --dev)')
+    parser.add_argument('--lsp-port', type=int, default=DEV_LSP_PORT, help='LSP port of the running Java server (only with --dev)')
     args = parser.parse_args()
     WEB_PATH = args.web_path
     SERVER_PATH = args.server_path
@@ -734,83 +653,104 @@ if __name__ == "__main__":
             logger.warning(f"Port {port} is not available for {purpose}; continuing without Java debugging.")
             return False
 
-    lsp_port = find_free_port()
-    if lsp_port is None:
-        logger.error("Failed to find an available port for LSP subprocess. Please check your system resources.")
-        sys.exit(1)
+    if args.dev:
+        lsp_port = args.lsp_port
+        rest_port = args.rest_port
+    else:
+        lsp_port = find_free_port()
+        if lsp_port is None:
+            logger.error("Failed to find an available port for LSP subprocess. Please check your system resources.")
+            sys.exit(1)
 
-    rest_port = find_free_port()
-    if rest_port is None:
-        logger.error("Failed to find an available port for REST file server. Please check your system resources.")
-        sys.exit(1)
+        rest_port = find_free_port()
+        if rest_port is None:
+            logger.error("Failed to find an available port for REST file server. Please check your system resources.")
+            sys.exit(1)
 
     # Set global ports for proxy endpoints to use
     LSP_PORT = lsp_port
     REST_PORT = rest_port
-    logger.info(f"Starting Java server (LSP on port {LSP_PORT}, REST on port {REST_PORT})...")
 
-    # Start Java ServerLauncher which runs both LSP and REST servers
-    java_rest_server_command = [
-        JAVA_PATH,
-    ]
+    def start_java_server() -> subprocess.Popen:
+        """Start the Java ServerLauncher which runs both the LSP and the REST server."""
+        logger.info(f"Starting Java server (LSP on port {LSP_PORT}, REST on port {REST_PORT})...")
+        java_rest_server_command = [
+            JAVA_PATH,
+        ]
 
-    if args.debug and ensure_port_available(JAVA_DEBUG_PORT_LSP, "the Java LSP debug agent"):
-        java_rest_server_command.append(
-            f"-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:{JAVA_DEBUG_PORT_LSP}"
+        if args.debug and ensure_port_available(JAVA_DEBUG_PORT_LSP, "the Java LSP debug agent"):
+            java_rest_server_command.append(
+                f"-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:{JAVA_DEBUG_PORT_LSP}"
+            )
+            logger.info(f"Java debug agent listening on 127.0.0.1:{JAVA_DEBUG_PORT_LSP}")
+
+        java_rest_server_command.extend([
+            "-jar",
+            BPMN4S_GEN,
+            "--rest-server",
+            "--lsp-port",
+            str(LSP_PORT),
+            "--rest-port",
+            str(REST_PORT),
+            "--repository-path",
+            REPOSITORY_PATH_ARG,
+            "--output-path",
+            TEMP_PATH,
+            "--web-path",
+            WEB_PATH,
+            "--server-path",
+            SERVER_PATH,
+        ])
+
+        logger.debug(f"LSP command: {' '.join(java_rest_server_command)}")
+        logger.debug(f"Using JAVA_PATH: {JAVA_PATH}")
+
+        proc = subprocess.Popen(
+            java_rest_server_command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
         )
-        logger.info(f"Java debug agent listening on 127.0.0.1:{JAVA_DEBUG_PORT_LSP}")
 
-    java_rest_server_command.extend([
-        "-jar",
-        BPMN4S_GEN,
-        "--rest-server",
-        "--lsp-port",
-        str(LSP_PORT),
-        "--rest-port",
-        str(REST_PORT),
-        "--repository-path",
-        REPOSITORY_PATH_ARG,
-        "--output_path",
-        TEMP_PATH
-    ])
+        # Forward LSP subprocess stdout/stderr to our logger in background threads
+        def _pipe_reader(pipe, level, prefix):
+            """Read lines from a subprocess pipe and log them."""
+            try:
+                for line in pipe:
+                    line = line.rstrip("\n\r")
+                    if line:
+                        logger.log(level, "%s: %s", prefix, line)
+            except Exception:
+                pass
 
-    logger.debug(f"LSP command: {' '.join(java_rest_server_command)}")
-    logger.debug(f"Using JAVA_PATH: {JAVA_PATH}")
+        threading.Thread(
+            target=_pipe_reader,
+            args=(proc.stdout, logging.DEBUG, "LSP stdout"),
+            daemon=True,
+        ).start()
+        threading.Thread(
+            target=_pipe_reader,
+            args=(proc.stderr, logging.DEBUG, "LSP stderr"),
+            daemon=True,
+        ).start()
 
-    lsp_proc = subprocess.Popen(
-        java_rest_server_command,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
+        # Give LSP subprocess time to start and listen on socket
+        logger.info("Initializing server...")
+        time.sleep(2)
+        return proc
 
-    # Forward LSP subprocess stdout/stderr to our logger in background threads
-    def _pipe_reader(pipe, level, prefix):
-        """Read lines from a subprocess pipe and log them."""
+    if args.dev:
+        logger.info(f"Development mode: expecting the Java server on REST port {REST_PORT}, LSP port {LSP_PORT} "
+                    f"with output path \"{TEMP_PATH}\"")
         try:
-            for line in pipe:
-                line = line.rstrip("\n\r")
-                if line:
-                    logger.log(level, "%s: %s", prefix, line)
-        except Exception:
-            pass
-
-    threading.Thread(
-        target=_pipe_reader,
-        args=(lsp_proc.stdout, logging.DEBUG, "LSP stdout"),
-        daemon=True,
-    ).start()
-    threading.Thread(
-        target=_pipe_reader,
-        args=(lsp_proc.stderr, logging.DEBUG, "LSP stderr"),
-        daemon=True,
-    ).start()
-
-    # Give LSP subprocess time to start and listen on socket
-    logger.info("Initializing server...")
-    time.sleep(2)
+            socket.create_connection(("127.0.0.1", REST_PORT), timeout=2).close()
+        except OSError:
+            logger.warning(f"No Java server found on 127.0.0.1:{REST_PORT}; start it with the same "
+                           f"--output-path, --web-path, --server-path and --repository-path.")
+    else:
+        lsp_proc = start_java_server()
 
     # Find a free port for the CPN server (between 5000 and 5009)
     def find_free_server_port(start_port: int = 5000, end_port: int = 5009) -> int:

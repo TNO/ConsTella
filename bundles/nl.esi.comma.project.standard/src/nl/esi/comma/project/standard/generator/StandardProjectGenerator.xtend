@@ -31,6 +31,8 @@ import nl.esi.comma.testspecification.generator.utils.MergeConcreteDataAssigment
 import nl.esi.comma.testspecification.testspecification.AssertionStep
 import nl.esi.comma.testspecification.testspecification.TSMain
 import nl.esi.xtext.common.lang.reporting.IStatusReporting
+import nl.esi.xtext.types.generator.CmdLineContext
+
 import nl.esi.xtext.common.lang.reporting.StatusReportHelper
 import nl.esi.xtext.common.lang.utilities.EcoreUtil3
 import nl.esi.xtext.types.types.RecordTypeDecl
@@ -61,6 +63,16 @@ class StandardProjectGenerator extends AbstractGenerator {
     @Inject
     IStatusReporting reporting;
 
+    /** Prefers the per-run status reporting of the context over the injected (shared) one. */
+    private def IStatusReporting reportingFor(IGeneratorContext ctx) {
+        if (ctx instanceof CmdLineContext) {
+            if (ctx.statusReporting !== null) {
+                return ctx.statusReporting
+            }
+        }
+        return reporting
+    }
+
     override doGenerate(Resource res, IFileSystemAccess2 fsa, IGeneratorContext ctx) {
         for (project : res.contents.filter(Project)) {
             for (task : project.offlineBlocks) {
@@ -68,11 +80,11 @@ class StandardProjectGenerator extends AbstractGenerator {
             }
 
             for (task : project.testConformanceBlocks) {
-                (new TestConformanceNetGenerator(reporting)).doGenerate(task, fsa.createFolderAccess(task.name), ctx)
+                (new TestConformanceNetGenerator(reportingFor(ctx))).doGenerate(task, fsa.createFolderAccess(task.name), ctx)
             }
 
             for (task : project.reachabilityAnalysisBlocks) {
-                (new ReachabilityAnalysisGenerator(reporting)).doGenerate(task, res.resourceSet,
+                (new ReachabilityAnalysisGenerator(reportingFor(ctx))).doGenerate(task, res.resourceSet,
                     fsa.createFolderAccess(task.name), ctx)
             }
 
@@ -83,9 +95,12 @@ class StandardProjectGenerator extends AbstractGenerator {
     }
 
     def doGenerate(OfflineGenerationBlock task, ResourceSet rst, IFileSystemAccess2 fsa, IGeneratorContext ctx) {
+        val report = reportingFor(ctx)
+
         val bpmnURI = if (!task.bpmn.nullOrEmpty) task.eResource.resolveUri(task.bpmn)
         
-        val productURI = if (bpmnURI === null) {
+        val productURI = try {
+            if (bpmnURI === null) {
                 task.eResource.resolveUri(task.product)
             } else {
                 val numTests = task.numTests <= 0 ? 1 : task.numTests
@@ -97,6 +112,10 @@ class StandardProjectGenerator extends AbstractGenerator {
 
                 pspecFsa.getURI(bpmnURI.trimFileExtension.appendFileExtension('ps').lastSegment)
             }
+        } catch (Exception e) {
+            report.addReport(e)
+            return
+        }
 
         // Load and validate the (generated) product
         val productRes = rst.getResource(productURI, true)
@@ -107,13 +126,19 @@ class StandardProjectGenerator extends AbstractGenerator {
         productRes.resolveAll()
         // Validate product and its imports, but stop on the first error
         val productResources = product.imports.map[productRes.getResource(importURI)].union(productRes)
-        if (!productResources.forall[validate]) {
+        if (!productResources.forall[validate(report)]) {
             return
         }
         // PspecToPetriNetGenerator
         // Generate CPNServer (a.k.a. abstract Tspec generator) and Petri-nets
         val productGenerator = new ProductGenerator(task.prefixTests, ProductGenerationMode.TEST_GENERATION)
-        productGenerator.doGenerate(productRes, fsa, ctx)
+        try {
+            productGenerator.doGenerate(productRes, fsa, ctx)
+        } catch (Exception e) {
+            report.addReport(e)
+            return
+        }
+
 
         if (task.target == OfflineGenerationTarget.SIMULATOR) {
             return
@@ -123,15 +148,20 @@ class StandardProjectGenerator extends AbstractGenerator {
         val specName = product.specification.name
         val petriNetURI = fsa.getURI('''«FOLDER_CPN_SERVER»/«specName»/«specName».py''')
         val absTspecFsa = fsa.createFolderAccess(FOLDER_ABSTRACT_TSPEC)
-        (new PetriNetToAbstractTspecGenerator(task.pythonExe, reporting)).doGenerate(rst, petriNetURI, productURI,
+        (new PetriNetToAbstractTspecGenerator(task.pythonExe, report)).doGenerate(rst, petriNetURI, productURI,
             absTspecFsa, ctx)
 
-        for (absTspecFileName : absTspecFsa.list(ROOT_PATH).filter[endsWith('.atspec')]) {
+        val absTspecFiles = absTspecFsa.list(ROOT_PATH).filter[endsWith('.atspec')].toList
+        if (absTspecFiles.empty) {
+            report.addReport(StatusReportHelper.warningReport('No abstract test specifications were generated.',
+                newArrayList()))
+        }
+        for (absTspecFileName : absTspecFiles) {
             val tspecName = absTspecFileName.replaceAll('\\.atspec$', '')
             val absTspecRes = absTspecFsa.loadResource(absTspecFileName, rst)
 
             // Validate the generated abstract tspec, stop this transformation on error
-            if (absTspecRes.validate) {
+            if (absTspecRes.validate(report)) {
                 // Generate concrete tspec
                 val conTspecFsa = fsa.createFolderAccess(FOLDER_CONCRETE_TSPEC)
                 val fromAbstractToConcreteGen = new FromAbstractToConcrete()
@@ -142,10 +172,10 @@ class StandardProjectGenerator extends AbstractGenerator {
                 // Only apply concrete tspec post-processing if resource doesn't contain errors
                 if (conTspecRes.errors.isEmpty) {
                     MergeConcreteDataAssigments.transform(conTspecRes)
-                    conTspecRes.trySave
+                    conTspecRes.trySave(report)
                 }
                 // Validate the generated concrete tspec, stop this transformation on error
-                if (conTspecRes.validate) {
+                if (conTspecRes.validate(report)) {
                     // Generate the action.constraints file to be used to write properties
                     generateActionConstraints(conTspecRes, conTspecFsa, tspecName + '.constraints')
 
@@ -209,7 +239,7 @@ class StandardProjectGenerator extends AbstractGenerator {
         ''')
     }
 
-    private def trySave(Resource resource) {
+    private def trySave(Resource resource, IStatusReporting reporting) {
         try {
             // try to test serialize the file first as it sweeps the file on save 
             resource.contents.forEach[EcoreUtil3.serialize(it)]
@@ -224,7 +254,7 @@ class StandardProjectGenerator extends AbstractGenerator {
      * 
      * @returns <code>false</code> when error
      */
-    private def boolean validate(Resource resource) {
+    private def boolean validate(Resource resource, IStatusReporting reporting) {
         val result = StatusReportHelper.validate(resource)
         reporting.addReport(result)
         return !result.error
