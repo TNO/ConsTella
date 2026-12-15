@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <launchConfiguration type="org.eclipse.pde.ui.RuntimeWorkbench">
+    <booleanAttribute key="add_console" value="false"/>
     <booleanAttribute key="append.args" value="true"/>
     <booleanAttribute key="askclear" value="true"/>
     <booleanAttribute key="automaticAdd" value="true"/>
@@ -499,9 +500,6 @@
         <setEntry value="nl.asml.matala.product.ide@default:default"/>
         <setEntry value="nl.asml.matala.product.ui@default:default"/>
         <setEntry value="nl.asml.matala.product@default:default"/>
-        <setEntry value="nl.esi.xtext.actions.ide@default:default"/>
-        <setEntry value="nl.esi.xtext.actions.ui@default:default"/>
-        <setEntry value="nl.esi.xtext.actions@default:default"/>
         <setEntry value="nl.esi.comma.assertthat.ide@default:default"/>
         <setEntry value="nl.esi.comma.assertthat.ui@default:default"/>
         <setEntry value="nl.esi.comma.assertthat@default:default"/>
@@ -513,9 +511,6 @@
         <setEntry value="nl.esi.comma.constraints.ide@default:default"/>
         <setEntry value="nl.esi.comma.constraints.ui@default:default"/>
         <setEntry value="nl.esi.comma.constraints@default:default"/>
-        <setEntry value="nl.esi.xtext.expressions.ide@default:default"/>
-        <setEntry value="nl.esi.xtext.expressions.ui@default:default"/>
-        <setEntry value="nl.esi.xtext.expressions@default:default"/>
         <setEntry value="nl.esi.comma.inputspecification.ide@default:default"/>
         <setEntry value="nl.esi.comma.inputspecification.ui@default:default"/>
         <setEntry value="nl.esi.comma.inputspecification@default:default"/>
@@ -538,6 +533,12 @@
         <setEntry value="nl.esi.comma.testspecification.ide@default:default"/>
         <setEntry value="nl.esi.comma.testspecification.ui@default:default"/>
         <setEntry value="nl.esi.comma.testspecification@default:default"/>
+        <setEntry value="nl.esi.xtext.actions.ide@default:default"/>
+        <setEntry value="nl.esi.xtext.actions.ui@default:default"/>
+        <setEntry value="nl.esi.xtext.actions@default:default"/>
+        <setEntry value="nl.esi.xtext.expressions.ide@default:default"/>
+        <setEntry value="nl.esi.xtext.expressions.ui@default:default"/>
+        <setEntry value="nl.esi.xtext.expressions@default:default"/>
         <setEntry value="nl.esi.xtext.types.ide@default:default"/>
         <setEntry value="nl.esi.xtext.types.ui@default:default"/>
         <setEntry value="nl.esi.xtext.types@default:default"/>
