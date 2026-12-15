@@ -57,7 +57,7 @@
   <setupTask
       xsi:type="setup:EclipseIniTask"
       option="-Doomph.redirection.ConsTella"
-      value="=https://raw.githubusercontent.com/TNO/ConsTella/refs/heads/oomph-setup/ConsTella.setup->${git.clone.ConsTella.location|uri}/ConsTella.setup"
+      value="=https://raw.githubusercontent.com/tno/ConsTella/main/ConsTella.setup->${git.clone.ConsTella.location|uri}/ConsTella.setup"
       vm="true">
     <description>Set an Oomph redirection system property to redirect the logical location of this setup to its physical location in the Git clone.</description>
   </setupTask>
