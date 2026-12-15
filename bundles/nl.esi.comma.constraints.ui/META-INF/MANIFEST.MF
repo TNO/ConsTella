@@ -21,7 +21,7 @@ Require-Bundle: nl.esi.comma.constraints;visibility:=reexport,
  org.eclipse.xtend.lib;bundle-version="2.14.0";resolution:=optional,
  org.eclipse.lsat.common.xtend
 Import-Package: org.apache.log4j
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.comma.constraints.ui,
  nl.esi.comma.constraints.ui.contentassist,
  nl.esi.comma.constraints.ui.internal,

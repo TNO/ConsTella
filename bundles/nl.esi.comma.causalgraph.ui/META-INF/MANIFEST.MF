@@ -21,7 +21,7 @@ Require-Bundle: nl.esi.comma.causalgraph,
  org.eclipse.ui,
  org.eclipse.compare,
  org.eclipse.xtext.builder,
- org.eclipse.xtext.xbase.lib;bundle-version="2.36.0",
+ org.eclipse.xtext.xbase.lib;bundle-version="2.44.0",
  org.eclipse.xtend.lib;bundle-version="2.36.0";resolution:=optional,
  nl.esi.xtext.actions.ui,
  nl.esi.xtext.actions.ide,
@@ -31,7 +31,7 @@ Require-Bundle: nl.esi.comma.causalgraph,
  org.eclipse.e4.core.di,
  org.eclipse.lsat.common.queries,
  org.eclipse.lsat.common.emf.ecore
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Bundle-ActivationPolicy: lazy
 Import-Package: jakarta.inject;version="[2.0.0,3.0.0)",
  org.apache.log4j

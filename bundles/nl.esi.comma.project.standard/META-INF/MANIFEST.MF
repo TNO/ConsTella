@@ -30,7 +30,7 @@ Require-Bundle: nl.esi.xtext.common.lang;visibility:=reexport,
  nl.esi.comma.testspecification,
  nl.esi.comma.constraints,
  com.google.gson
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.comma.project.standard,
  nl.esi.comma.project.standard.formatting2,
  nl.esi.comma.project.standard.generator,

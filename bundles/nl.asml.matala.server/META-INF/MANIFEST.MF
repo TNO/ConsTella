@@ -25,7 +25,7 @@ Require-Bundle: nl.esi.xtext.lsp.server,
  org.eclipse.xtend.lib,
  org.eclipse.xtend.lib.macro
 Automatic-Module-Name: nl.asml.matala.server
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.asml.matala.server,
  nl.asml.matala.server.api,
  nl.asml.matala.server.impl,
