@@ -3,7 +3,7 @@ Automatic-Module-Name: nl.esi.comma.testspecification
 Bundle-ManifestVersion: 2
 Bundle-Name: Test Specification Core
 Bundle-Vendor: TNO-ESI
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Bundle-SymbolicName: nl.esi.comma.testspecification;singleton:=true
 Bundle-ActivationPolicy: lazy
 Require-Bundle: nl.esi.comma.assertthat;visibility:=reexport,

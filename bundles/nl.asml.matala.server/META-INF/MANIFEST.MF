@@ -3,7 +3,7 @@ Bundle-ManifestVersion: 2
 Bundle-Name: Product Language Rest Server
 Bundle-SymbolicName: nl.asml.matala.server
 Bundle-Vendor: TNO_ESI
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Require-Bundle: nl.esi.xtext.lsp.server,
  nl.esi.xtext.types,
  nl.asml.matala.product,

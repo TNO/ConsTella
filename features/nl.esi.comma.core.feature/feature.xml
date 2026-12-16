@@ -16,7 +16,7 @@
 <feature
       id="nl.esi.comma.core.feature"
       label="ConsTella Core"
-      version="4.2.0.qualifier"
+      version="1.0.0"
       provider-name="TNO-ESI">
 
    <description>

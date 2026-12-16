@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Design Documentation
 Bundle-SymbolicName: nl.asml.matala.doc.design;singleton:=true
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Bundle-Vendor: TNO-ESI
 Automatic-Module-Name: nl.asml.matala.doc.design
 Require-Bundle: com.google.guava,

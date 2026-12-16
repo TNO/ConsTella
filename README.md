@@ -21,9 +21,13 @@ See the bigger picture. Test the constellation. Discover ConsTella.
 
 To build ConsTella with Maven execute the following command in the root:
 
-`mvn clean package -P site`
+`mvn clean verify`
 
-On a successful build, the built Eclipse P2 repository can be found in the **target** folder of the [releng/nl.esi.comma.standard.site](releng/nl.esi.comma.standard.site/) project.
+On a successful build:
+
+- The built  _Eclipse P2 repository_  can be found in the **target** folder of the [releng/nl.esi.comma.standard.site](releng/nl.esi.comma.standard.site/) project.
+- The built  _command line interface_  can be found in the **target** folder of the [bundles/nl.esi.comma.project.standard.cli](bundles/nl.esi.comma.project.standard.cli/) project.
+
 
 ## Development environment setup
 

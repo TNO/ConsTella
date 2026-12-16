@@ -3,7 +3,7 @@ Bundle-ManifestVersion: 2
 Bundle-Name: XPlus Extension for ConsTella
 Bundle-SymbolicName: nl.esi.xplus.extensions;singleton:=true
 Bundle-Vendor: TNO_ESI
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Require-Bundle: nl.esi.xtext.actions,
  com.google.guava,
  org.eclipse.xtext.xbase.lib,

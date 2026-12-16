@@ -3,7 +3,7 @@ Automatic-Module-Name: nl.esi.comma.causalgraph
 Bundle-ManifestVersion: 2
 Bundle-Name: nl.esi.comma.causalgraph
 Bundle-Vendor: TNO-ESI
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Import-Package: org.apache.log4j
 Bundle-SymbolicName: nl.esi.comma.causalgraph; singleton:=true
 Bundle-ActivationPolicy: lazy

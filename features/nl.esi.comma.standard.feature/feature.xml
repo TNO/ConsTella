@@ -16,7 +16,7 @@
 <feature
       id="nl.esi.comma.standard.feature"
       label="ConsTella Eclipse Feature"
-      version="4.2.0.qualifier"
+      version="1.0.0"
       provider-name="TNO-ESI">
 
    <description>

@@ -20,7 +20,7 @@
 
     <groupId>nl.esi.comma</groupId>
     <artifactId>nl.esi.comma.configuration</artifactId>
-    <version>4.2.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <packaging>pom</packaging>
 
     <properties>

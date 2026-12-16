@@ -3,7 +3,7 @@ Automatic-Module-Name: nl.esi.comma.constraints.ide
 Bundle-ManifestVersion: 2
 Bundle-Name: Constraints Language IDE
 Bundle-Vendor: TNO-ESI
-Bundle-Version: 4.2.0.qualifier
+Bundle-Version: 1.0.0
 Bundle-SymbolicName: nl.esi.comma.constraints.ide; singleton:=true
 Bundle-ActivationPolicy: lazy
 Require-Bundle: nl.esi.comma.constraints;visibility:=reexport,
