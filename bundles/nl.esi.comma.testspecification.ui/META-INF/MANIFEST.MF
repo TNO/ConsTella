@@ -19,10 +19,10 @@ Require-Bundle: nl.esi.comma.testspecification;visibility:=reexport,
  org.eclipse.ui,
  org.eclipse.compare,
  org.eclipse.xtext.builder,
- org.eclipse.xtext.xbase.lib;bundle-version="2.36.0",
+ org.eclipse.xtext.xbase.lib;bundle-version="2.44.0",
  org.eclipse.xtend.lib;bundle-version="2.36.0";resolution:=optional
 Import-Package: org.apache.log4j
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.comma.testspecification.ui,
  nl.esi.comma.testspecification.ui.internal,
  nl.esi.comma.testspecification.ui.labeling,

@@ -11,7 +11,7 @@ Require-Bundle: org.eclipse.xtext,
  org.eclipse.xtext.xbase,
  org.eclipse.equinox.common;bundle-version="3.16.0",
  org.eclipse.emf.ecore,
- org.eclipse.xtext.xbase.lib;bundle-version="2.36.0",
+ org.eclipse.xtext.xbase.lib;bundle-version="2.44.0",
  org.eclipse.emf.common,
  org.antlr.runtime;bundle-version="[3.2.0,3.2.1)",
  org.eclipse.xtend.lib;bundle-version="2.36.0",
@@ -48,7 +48,7 @@ Require-Bundle: org.eclipse.xtext,
  io.projectreactor.netty.reactor-netty-http,
  io.projectreactor.reactor-core,
  nl.esi.xplus.extensions
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.comma.causalgraph,
  nl.esi.comma.causalgraph.agents,
  nl.esi.comma.causalgraph.causalGraph,

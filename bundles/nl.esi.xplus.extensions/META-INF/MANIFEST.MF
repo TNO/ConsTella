@@ -10,5 +10,5 @@ Require-Bundle: nl.esi.xtext.actions,
  org.eclipse.xtend.lib,
  org.eclipse.xtend.lib.macro
 Automatic-Module-Name: nl.esi.xplus.extensions
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.xplus.extensions.types

@@ -14,8 +14,8 @@ See the bigger picture. Test the constellation. Discover ConsTella.
 ## Building with Maven
 
 > [!CAUTION]
-> ConsTella should be built using [Maven 3.9](https://maven.apache.org/download.cgi) and a _Java 21 VM_.
-> The JDK can be downloaded from e.g. [Adoptium](https://adoptium.net/temurin/archive/?variant=openjdk21&jvmVariant=hotspot&version=21).
+> ConsTella should be built using [Maven 3.9](https://maven.apache.org/download.cgi) and a _Java 25 VM_.
+> The JDK can be downloaded from e.g. [Adoptium](https://adoptium.net/temurin/releases?version=25&os=any&arch=any).
 >
 > To test which Java version is used by Maven, type `mvn -version` in a command shell.
 
@@ -56,10 +56,10 @@ To create a development environment:
       If the button is disabled (grey), you are already using the latest version.
 - In the first wizard window:
     - Select **Eclipse Modeling Tools** from the big list at the top.
-    - Select **2024-09** for **Product Version**.
-    - For **Java 21+ VM** select either the JustJ JRE 21 release or a JRE 21 that is installed on your local machine.
+    - Select **2026-09** for **Product Version**.
+    - For **Java 25+ VM** select either the JustJ JRE 25 release or a JRE 25 that is installed on your local machine.
       Use the button to the right of the dropdown to manage the installed virtual machines on your system.
-      A JDK can also be downloaded from e.g. [Adoptium](https://adoptium.net/temurin/archive/?variant=openjdk21&jvmVariant=hotspot&version=21).
+      A JDK can also be downloaded from e.g. [Adoptium](https://adoptium.net/temurin/releases?version=25&os=any&arch=any).
     - Choose whether you want a P2 bundle pool (recommended).
     - Click the **Next** button.
 - In the second wizard window:
@@ -82,7 +82,7 @@ To create a development environment:
           Then they can fill in the URL of their clone instead, i.e. `https://${github.user.id|username}@github.com/<username>/<cloned_repo_name>.git`, with `<username>` replaced by their Github account username, and `<cloned_repo_name>` replaced by the name of the cloned repistory, which defaults to `ConsTella`.
     - Fill in your **Github author name** and **Github author email**.
       These will be used for Git commits.
-    - Check that the **Target platform** is set to **2024-09**.
+    - Check that the **Target platform** is set to **2026-09**.
     - Click the **Next** button.
 - In the fourth wizard window:
     - Select the **Finish** button.

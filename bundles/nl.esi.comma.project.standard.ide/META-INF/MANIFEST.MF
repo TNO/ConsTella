@@ -14,7 +14,7 @@ Require-Bundle: nl.esi.comma.project.standard;visibility:=reexport,
  nl.esi.comma.abstracttestspecification.ide,
  nl.esi.comma.testspecification.ide,
  nl.esi.comma.constraints.ide
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.esi.comma.project.standard.ide,
  nl.esi.comma.project.standard.ide.contentassist,
  nl.esi.comma.project.standard.ide.contentassist.antlr,

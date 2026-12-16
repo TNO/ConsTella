@@ -18,7 +18,7 @@ Require-Bundle: nl.esi.comma.assertthat;visibility:=reexport,
  org.eclipse.xtend.lib;bundle-version="2.36.0",
  org.eclipse.lsat.common.xtend,
  nl.esi.xplus.extensions
-Bundle-RequiredExecutionEnvironment: JavaSE-21
+Bundle-RequiredExecutionEnvironment: JavaSE-25
 Export-Package: nl.asml.matala.product,
  nl.asml.matala.product.generator,
  nl.asml.matala.product.parser.antlr,

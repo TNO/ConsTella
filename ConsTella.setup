@@ -64,7 +64,7 @@
   <setupTask
       xsi:type="setup:VariableTask"
       name="eclipse.target.platform"
-      value="2024-09"
+      value="2026-09"
       storageURI="scope://Workspace"/>
   <setupTask
       xsi:type="setup.p2:P2Task">
@@ -261,7 +261,7 @@
       <setupTask
           xsi:type="setup:PreferenceTask"
           key="/instance/org.eclipse.xtend.core.Xtend/targetJavaVersion"
-          value="JAVA21"/>
+          value="JAVA25"/>
     </setupTask>
     <setupTask
         xsi:type="setup:CompoundTask"
@@ -365,8 +365,6 @@
       <requirement
           name="org.eclipse.sdk.feature.group"/>
       <requirement
-          name="org.eclipse.pde.source.feature.group"/>
-      <requirement
           name="org.eclipse.xtext.sdk.feature.group"/>
       <requirement
           name="de.itemis.xtext.antlr.feature.feature.group"/>
@@ -382,23 +380,23 @@
           rootFolder="${git.clone.ConsTella.location}"
           locateNestedProjects="true"/>
       <repositoryList
-          name="2024-09">
+          name="2026-09">
         <repository
-            url="https://download.eclipse.org/releases/2024-09"/>
+            url="https://download.eclipse.org/releases/2026-09"/>
         <repository
-            url="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/2024-09"/>
+            url="https://download.eclipse.org/tools/orbit/simrel/orbit-aggregation/2026-09"/>
         <repository
             url="http://hallvard.github.io/plantuml"/>
         <repository
-            url="https://download.eclipse.org/justj/jres/21/updates/release/latest"/>
+            url="https://download.eclipse.org/justj/jres/25/updates/release/latest"/>
         <repository
             url="https://artifacts.itemis.cloud/repository/p2/xtext-updates/releases/2.1.1/"/>
         <repository
             url="https://www.pydev.org/updates/"/>
         <repository
-            url="https://download.eclipse.org/lsat/v0.5/update-site/"/>
+            url="https://download.eclipse.org/lsat/v0.7-M1/update-site/"/>
         <repository
-            url="https://tno.github.io/XPlus/releases/v0.5.0-M9"/>
+            url="https://tno.github.io/XPlus/2026-09"/>
       </repositoryList>
     </targlet>
     <composedTarget>ConsTella - Maven Dependencies</composedTarget>
